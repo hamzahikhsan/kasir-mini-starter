@@ -266,6 +266,7 @@ select {
 
 .kartu-aksi {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--jarak-2);
   margin-top: var(--jarak-2);
 }
@@ -931,5 +932,17 @@ input:focus {
     border-radius: 999px;
     background: var(--warna-aksen);
     color: var(--teks-pada-aksen);
+  }
+}
+
+.subjudul {
+  margin: var(--jarak-6) 0 var(--jarak-3);
+  font-size: var(--ukuran-normal);
+  color: var(--teks-redup);
+}
+
+@media (max-width: 899px) {
+  .header-email {
+    display: none;
   }
 }
