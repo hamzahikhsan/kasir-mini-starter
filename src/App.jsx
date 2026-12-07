@@ -1,18 +1,31 @@
 import { useCallback, useEffect, useState } from 'react'
 import KeadaanError from './components/KeadaanError.jsx'
-import KeadaanKosong from './components/KeadaanKosong.jsx'
 import KeadaanMemuat from './components/KeadaanMemuat.jsx'
 import LabelMode from './components/LabelMode.jsx'
 import Toast from './components/Toast.jsx'
 import Tombol from './components/Tombol.jsx'
 import toko from './config/toko.js'
-import { ambilProduk, keluar, nonaktifkanProduk, seedProdukAwal, tambahProduk, ubahProduk } from './data/penyimpanan.js'
+import {
+  ambilProduk,
+  ambilTransaksi,
+  keluar,
+  nonaktifkanProduk,
+  seedProdukAwal,
+  simpanTransaksi,
+  tambahProduk,
+  ubahProduk,
+} from './data/penyimpanan.js'
 import produkAwal from './data/produkAwal.js'
+import { formatRupiah } from './utils/rupiah.js'
+import HalamanKasir from './pages/HalamanKasir.jsx'
 import HalamanProduk from './pages/HalamanProduk.jsx'
+import HalamanRiwayat from './pages/HalamanRiwayat.jsx'
+import { buatPayloadTransaksi, sinkronkanKeranjang } from './utils/transaksi.js'
 
 async function ambilDataToko() {
   await seedProdukAwal(produkAwal)
-  return { produk: await ambilProduk({ hanyaAktif: false }) }
+  const [produk, transaksi] = await Promise.all([ambilProduk({ hanyaAktif: false }), ambilTransaksi()])
+  return { produk, transaksi }
 }
 
 const TAB = [
@@ -23,8 +36,10 @@ const TAB = [
 
 // App hanya tampil kalau sudah login (lihat components/GerbangMasuk.jsx).
 export default function App({ sesi }) {
-  const [halamanAktif, setHalamanAktif] = useState('produk')
+  const [halamanAktif, setHalamanAktif] = useState('kasir')
   const [produk, setProduk] = useState([])
+  const [transaksi, setTransaksi] = useState([])
+  const [keranjang, setKeranjang] = useState([]) // disimpan di sini supaya tidak hilang saat pindah tab
   const [sedangMemuat, setSedangMemuat] = useState(true)
   const [errorMuat, setErrorMuat] = useState('')
   const [toast, setToast] = useState(null)
@@ -47,7 +62,11 @@ export default function App({ sesi }) {
   useEffect(() => {
     let masihAktif = true
     ambilDataToko()
-      .then((data) => masihAktif && setProduk(data.produk))
+      .then((data) => {
+        if (!masihAktif) return
+        setProduk(data.produk)
+        setTransaksi(data.transaksi)
+      })
       .catch((err) => masihAktif && setErrorMuat(err.message))
       .finally(() => masihAktif && setSedangMemuat(false))
     return () => {
@@ -61,9 +80,12 @@ export default function App({ sesi }) {
     setPercobaan((n) => n + 1)
   }
 
-  // Ganti 1 produk di daftar dengan versi terbaru dari database.
+  // Ganti 1 produk di daftar dengan versi terbaru dari database,
+  // lalu sesuaikan keranjang supaya nama/harga di keranjang tidak basi.
   function gantiSatuProduk(baru) {
-    setProduk((lama) => lama.map((p) => (p.id === baru.id ? baru : p)))
+    const daftarBaru = produk.map((p) => (p.id === baru.id ? baru : p))
+    setProduk(daftarBaru)
+    setKeranjang((k) => sinkronkanKeranjang(k, daftarBaru))
   }
 
   async function tambah(data) {
@@ -84,11 +106,21 @@ export default function App({ sesi }) {
     tampilkanToast(aktif ? `${baru.name} aktif lagi` : `${baru.name} dinonaktifkan`)
   }
 
+  // Dipanggil halaman Kasir. Kalau gagal, Error dilempar ke halaman Kasir untuk ditampilkan.
+  async function simpan(bayar) {
+    const payload = buatPayloadTransaksi({ keranjang, bayar, daftarTrx: transaksi })
+    const trx = await simpanTransaksi(payload)
+    setTransaksi((lama) => [trx, ...lama])
+    setKeranjang([])
+    tampilkanToast(`Transaksi ${trx.receipt_number} tersimpan · kembalian ${formatRupiah(trx.change)}`)
+  }
+
   let isi
   if (sedangMemuat) isi = <KeadaanMemuat teks="Mengambil data tokomu…" />
   else if (errorMuat) isi = <KeadaanError judul="Data gagal dimuat" pesan={errorMuat} onCobaLagi={cobaLagi} />
   else if (halamanAktif === 'produk') isi = <HalamanProduk produk={produk} onTambah={tambah} onUbah={ubah} onAturAktif={aturAktif} />
-  else isi = <KeadaanKosong emoji="🚧" judul="Segera hadir" keterangan={`Halaman ${halamanAktif} akan kita buat di Malam 2.`} />
+  else if (halamanAktif === 'kasir') isi = <HalamanKasir produk={produk} keranjang={keranjang} onUbahKeranjang={setKeranjang} onSimpanTransaksi={simpan} />
+  else isi = <HalamanRiwayat transaksi={transaksi} />
 
   return (
     <div className="aplikasi">
