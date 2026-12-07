@@ -39,6 +39,8 @@ Lalu buka **Authentication → URL Configuration**:
 
 Akun dibagikan ke peserta **lewat pesan pribadi**, satu akun per peserta. Jangan dibagikan di grup.
 
+**Cara cepat (sudah diuji live):** buka `supabase/buat-akun-demo.sql`, ganti semua password contoh, lalu jalankan di SQL Editor. Akun langsung aktif tanpa konfirmasi email. Jangan commit file yang sudah berisi password asli.
+
 Domain `.test` sengaja dipakai karena tidak bisa menerima email sungguhan. Jadi data peserta tidak pernah terkait ke email pribadi mereka.
 
 ## 5. Kunci untuk peserta
@@ -60,6 +62,10 @@ Kirim 2 baris ini ke peserta saat pra-sesi H-1.
 - [ ] Buka jendela incognito dan login `toko02`. **Tidak terlihat** satu pun produk atau transaksi milik `toko01`.
 - [ ] Logout, lalu tidak ada data yang tampil.
 - [ ] Deploy versi `main` ke Vercel (isi 2 Environment Variables, lalu Redeploy). Ulangi tes di HP.
+
+**Hasil uji live 7 Des 2026** (project uji `kelas-kasir-mini`, skrip otomatis + browser): 20/20 cek lolos. Yang dicek: login, password salah, produk contoh tidak dobel, tambah/ubah/nonaktifkan, hapus permanen ditolak, transaksi + kembalian, nomor struk dobel ditolak, snapshot harga, transaksi tidak bisa diedit, stok berkurang, akun lain tidak bisa melihat/mengubah/menulis atas nama akun lain, dan tanpa login tidak ada data. Yang belum diuji: deploy Vercel dan HP fisik.
+
+Supabase Security Advisor memberi 1 peringatan: *Leaked Password Protection* nonaktif. Untuk akun demo berpassword acak ini tidak kritis. Kalau ingin diaktifkan: Authentication → Attack Protection (bisa jadi butuh paket berbayar).
 
 ## 7. Setelah kelas
 
