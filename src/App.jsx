@@ -2,25 +2,28 @@ import { useCallback, useEffect, useState } from 'react'
 import KeadaanError from './components/KeadaanError.jsx'
 import KeadaanMemuat from './components/KeadaanMemuat.jsx'
 import LabelMode from './components/LabelMode.jsx'
+import Modal from './components/Modal.jsx'
+import Struk from './components/Struk.jsx'
 import Toast from './components/Toast.jsx'
 import Tombol from './components/Tombol.jsx'
 import toko from './config/toko.js'
 import {
   ambilProduk,
+  ambilTema,
   ambilTransaksi,
   keluar,
   nonaktifkanProduk,
   seedProdukAwal,
+  simpanTema,
   simpanTransaksi,
   tambahProduk,
   ubahProduk,
 } from './data/penyimpanan.js'
 import produkAwal from './data/produkAwal.js'
-import { formatRupiah } from './utils/rupiah.js'
 import HalamanKasir from './pages/HalamanKasir.jsx'
 import HalamanProduk from './pages/HalamanProduk.jsx'
 import HalamanRiwayat from './pages/HalamanRiwayat.jsx'
-import { buatPayloadTransaksi, sinkronkanKeranjang } from './utils/transaksi.js'
+import { buatPayloadTransaksi, hitungStokBaru, sinkronkanKeranjang } from './utils/transaksi.js'
 
 async function ambilDataToko() {
   await seedProdukAwal(produkAwal)
@@ -43,15 +46,27 @@ export default function App({ sesi }) {
   const [sedangMemuat, setSedangMemuat] = useState(true)
   const [errorMuat, setErrorMuat] = useState('')
   const [toast, setToast] = useState(null)
+  const [strukTerakhir, setStrukTerakhir] = useState(null) // bonus struk
+  const [tema, setTema] = useState(ambilTema) // bonus mode gelap: 'terang' | 'gelap'
 
   // Warna toko dari config/toko.js dipasang ke variabel CSS.
+  // Di mode gelap warna toko dilepas supaya warna gelap dari tokens.css yang dipakai.
   useEffect(() => {
-    const akar = document.documentElement.style
-    akar.setProperty('--warna-utama', toko.warnaUtama)
-    akar.setProperty('--warna-aksen', toko.warnaAksen)
-    akar.setProperty('--teks-pada-utama', toko.teksPadaUtama)
+    const akar = document.documentElement
+    akar.dataset.tema = tema
+    const warnaToko = { '--warna-utama': toko.warnaUtama, '--warna-aksen': toko.warnaAksen, '--teks-pada-utama': toko.teksPadaUtama }
+    Object.entries(warnaToko).forEach(([nama, nilai]) => {
+      if (tema === 'gelap') akar.style.removeProperty(nama)
+      else akar.style.setProperty(nama, nilai)
+    })
     document.title = `${toko.nama} · Kasir`
-  }, [])
+  }, [tema])
+
+  function gantiTema() {
+    const baru = tema === 'gelap' ? 'terang' : 'gelap'
+    simpanTema(baru)
+    setTema(baru)
+  }
 
   const tampilkanToast = useCallback((pesan, jenis = 'sukses') => setToast({ pesan, jenis, id: Date.now() }), [])
   const tutupToast = useCallback(() => setToast(null), [])
@@ -112,14 +127,29 @@ export default function App({ sesi }) {
     const trx = await simpanTransaksi(payload)
     setTransaksi((lama) => [trx, ...lama])
     setKeranjang([])
-    tampilkanToast(`Transaksi ${trx.receipt_number} tersimpan · kembalian ${formatRupiah(trx.change)}`)
+    setStrukTerakhir(trx)
+
+    // Bonus stok: kurangi stok produk yang terjual (stok null tidak dihitung).
+    // Catatan jujur: ini dikirim terpisah dari transaksi, jadi belum aman kalau 2 kasir
+    // menjual barang terakhir bersamaan. Versi aman (RPC di server) = materi Kelas Lanjutan.
+    const stokBaru = hitungStokBaru(produk, keranjang)
+    if (stokBaru.length > 0) {
+      try {
+        const hasil = await Promise.all(stokBaru.map((s) => ubahProduk(s.id, { stok: s.stock })))
+        setProduk((lama) => lama.map((p) => hasil.find((h) => h.id === p.id) || p))
+      } catch {
+        tampilkanToast('Transaksi tersimpan, tapi stok gagal diperbarui. Cek di tab Produk.', 'bahaya')
+      }
+    }
   }
 
   let isi
   if (sedangMemuat) isi = <KeadaanMemuat teks="Mengambil data tokomu…" />
   else if (errorMuat) isi = <KeadaanError judul="Data gagal dimuat" pesan={errorMuat} onCobaLagi={cobaLagi} />
   else if (halamanAktif === 'produk') isi = <HalamanProduk produk={produk} onTambah={tambah} onUbah={ubah} onAturAktif={aturAktif} />
-  else if (halamanAktif === 'kasir') isi = <HalamanKasir produk={produk} keranjang={keranjang} onUbahKeranjang={setKeranjang} onSimpanTransaksi={simpan} />
+  else if (halamanAktif === 'kasir') isi = (
+      <HalamanKasir produk={produk} keranjang={keranjang} onUbahKeranjang={setKeranjang} onSimpanTransaksi={simpan} tampilkanToast={tampilkanToast} />
+    )
   else isi = <HalamanRiwayat transaksi={transaksi} />
 
   return (
@@ -129,6 +159,14 @@ export default function App({ sesi }) {
           <span className="header-emoji" aria-hidden="true">{toko.emoji}</span>
           <span className="header-nama">{toko.nama}</span>
           <LabelMode />
+          <button
+            type="button"
+            className="tombol-tema"
+            onClick={gantiTema}
+            aria-label={tema === 'gelap' ? 'Pakai mode terang' : 'Pakai mode gelap'}
+          >
+            {tema === 'gelap' ? '☀️' : '🌙'}
+          </button>
         </div>
         <nav className="tab" aria-label="Menu utama">
           {TAB.map((t) => (
@@ -152,6 +190,16 @@ export default function App({ sesi }) {
       </header>
 
       <main className="isi">{isi}</main>
+
+      {strukTerakhir && (
+        <Modal judul="Transaksi tersimpan ✅" onTutup={() => setStrukTerakhir(null)}>
+          <Struk trx={strukTerakhir} />
+          <div className="form-aksi">
+            <Tombol varian="sekunder" onClick={() => setStrukTerakhir(null)}>Transaksi baru</Tombol>
+            <Tombol onClick={() => window.print()}>🖨️ Cetak struk</Tombol>
+          </div>
+        </Modal>
+      )}
 
       {toast && <Toast key={toast.id} pesan={toast.pesan} jenis={toast.jenis} onSelesai={tutupToast} />}
     </div>

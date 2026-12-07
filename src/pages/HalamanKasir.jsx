@@ -7,7 +7,7 @@ import { formatRupiah } from '../utils/rupiah.js'
 import { bacaUangBulat, hitungTotal } from '../utils/transaksi.js'
 
 // onSimpanTransaksi(bayar) adalah fungsi async dari App.jsx; melempar Error kalau gagal.
-export default function HalamanKasir({ produk, keranjang, onUbahKeranjang, onSimpanTransaksi }) {
+export default function HalamanKasir({ produk, keranjang, onUbahKeranjang, onSimpanTransaksi, tampilkanToast }) {
   const [cari, setCari] = useState('')
   const [bayar, setBayar] = useState('')
   const [sedangMenyimpan, setSedangMenyimpan] = useState(false)
@@ -20,8 +20,19 @@ export default function HalamanKasir({ produk, keranjang, onUbahKeranjang, onSim
   const produkAktif = produk.filter((p) => p.is_active)
   const produkTampil = produkAktif.filter((p) => p.name.toLowerCase().includes(kataCari))
 
+  // Bonus stok: jumlah di keranjang tidak boleh melebihi stok.
+  // Produk yang tidak ditemukan / nonaktif tidak boleh masuk keranjang.
+  function cukupStok(produkId, jumlahBaru) {
+    const p = produkAktif.find((x) => x.id === produkId)
+    if (!p) return false
+    if (p.stock == null || jumlahBaru <= p.stock) return true
+    tampilkanToast(`Stok ${p.name} tinggal ${p.stock}`, 'bahaya')
+    return false
+  }
+
   function tambahKeKeranjang(p) {
     const ada = keranjang.find((i) => i.produkId === p.id)
+    if (!cukupStok(p.id, (ada ? ada.jumlah : 0) + 1)) return
     if (ada) {
       onUbahKeranjang(keranjang.map((i) => (i.produkId === p.id ? { ...i, jumlah: i.jumlah + 1 } : i)))
     } else {
@@ -30,6 +41,8 @@ export default function HalamanKasir({ produk, keranjang, onUbahKeranjang, onSim
   }
 
   function ubahJumlah(produkId, perubahan) {
+    const item = keranjang.find((i) => i.produkId === produkId)
+    if (perubahan > 0 && !cukupStok(produkId, item.jumlah + perubahan)) return
     onUbahKeranjang(
       keranjang
         .map((i) => (i.produkId === produkId ? { ...i, jumlah: i.jumlah + perubahan } : i))

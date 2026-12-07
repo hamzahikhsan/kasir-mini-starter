@@ -4,7 +4,7 @@ import KeadaanKosong from '../components/KeadaanKosong.jsx'
 import Modal from '../components/Modal.jsx'
 import Tombol from '../components/Tombol.jsx'
 
-const FORM_KOSONG = { nama: '', harga: '', kategori: '', emoji: '' }
+const FORM_KOSONG = { nama: '', harga: '', kategori: '', emoji: '', stok: '' }
 
 // onTambah, onUbah, onAturAktif adalah fungsi async dari App.jsx.
 // Kalau gagal, mereka melempar Error dengan pesan ramah yang kita tampilkan di form.
@@ -26,7 +26,7 @@ export default function HalamanProduk({ produk, onTambah, onUbah, onAturAktif })
   }
 
   function bukaUbah(p) {
-    setForm({ nama: p.name, harga: String(p.price), kategori: p.category || '', emoji: p.emoji || '' })
+    setForm({ nama: p.name, harga: String(p.price), kategori: p.category || '', emoji: p.emoji || '', stok: p.stock == null ? '' : String(p.stock) })
     setIdDiubah(p.id)
     setPesanError('')
   }
@@ -38,7 +38,11 @@ export default function HalamanProduk({ produk, onTambah, onUbah, onAturAktif })
     if (!nama) return setPesanError('Nama produk belum diisi.')
     if (!Number.isInteger(harga) || harga <= 0) return setPesanError('Harga harus angka bulat lebih dari 0, contoh 3500.')
 
-    const data = { nama, harga, kategori: form.kategori.trim() || 'Lainnya', emoji: form.emoji.trim() || '📦' }
+    const stokTeks = form.stok.trim()
+    const stok = stokTeks === '' ? null : Number(stokTeks)
+    if (stok !== null && (!Number.isInteger(stok) || stok < 0)) return setPesanError('Stok harus angka bulat 0 atau lebih, atau dikosongkan.')
+
+    const data = { nama, harga, kategori: form.kategori.trim() || 'Lainnya', emoji: form.emoji.trim() || '📦', stok }
     setSedangMenyimpan(true)
     try {
       if (idDiubah) await onUbah(idDiubah, data)
@@ -137,6 +141,10 @@ export default function HalamanProduk({ produk, onTambah, onUbah, onAturAktif })
                 <input value={form.emoji} onChange={(e) => setForm({ ...form, emoji: e.target.value })} placeholder="🍜" />
               </label>
             </div>
+            <label>
+              Stok (kosongkan kalau tidak dihitung)
+              <input type="number" inputMode="numeric" min="0" step="1" value={form.stok} onChange={(e) => setForm({ ...form, stok: e.target.value })} placeholder="20" />
+            </label>
             {pesanError && <p className="pesan-error">{pesanError}</p>}
             <div className="form-aksi">
               <Tombol varian="sekunder" onClick={() => setForm(null)}>Batal</Tombol>
