@@ -1,0 +1,145 @@
+/* ============================================================================
+ * Token Desain Kasir Mini (Revisi WCAG AA + Supabase/Vercel Ready)
+ * Sumber gabungan: starter/tokens.css + audit contrast_check.py + UI Supabase
+ * Target file di starter repo: src/styles/tokens.css
+ *
+ * ATURAN ANTI-SLOP & KONTRAS:
+ * 1. Peserta hanya mengganti --warna-utama & --warna-aksen (plus --teks-pada-*
+ *    bila memilih warna terang/gelap) agar aplikasi tetap 2 warna aktif + netral.
+ * 2. Dilarang menulis color: white / hex langsung di komponen atau global.css;
+ *    selalu gunakan token --teks-pada-utama, --teks-pada-aksen, dan pasangan
+ *    status (*-teks di atas *-latar).
+ * 3. Catatan integrasi App.jsx: terapkan warna toko dari config/toko.js hanya
+ *    pada mode terang (mis. lewat variabel --warna-utama-toko atau hapus inline
+ *    style saat data-tema="gelap"), agar override [data-tema="gelap"] tidak
+ *    tertutup oleh specificity inline style di <html>.
+ * ============================================================================ */
+
+:root {
+  /* — 1. Identitas Toko (peserta BOLEH ganti dua warna utama ini) — */
+  --warna-utama: #2563EB;            /* Biru Crygle (#FFFFFF di atas #2563EB = 5.17:1 AA) */
+  --warna-aksen: #FACC15;            /* Kuning Crygle (#0F172A di atas #FACC15 = 11.66:1 AA) */
+
+  /* Teks di atas warna identitas — wajib dijaga >= 4.5:1 */
+  --teks-pada-utama: #FFFFFF;        /* Ubah ke #0F172A jika memilih --warna-utama terang */
+  --teks-pada-aksen: #0F172A;        /* Ubah ke #FFFFFF jika memilih --warna-aksen gelap */
+
+  /* — 2. Turunan Identitas (fallback solid untuk browser lama tanpa color-mix) — */
+  --warna-utama-muda: #EEF3FD;       /* 8% tint (#2563EB di atas #EEF3FD = 4.65:1 AA) */
+  --warna-utama-gelap: #1D4ED8;      /* Hover tombol utama (#FFFFFF di atas #1D4ED8 = 6.70:1 AA) */
+
+  /* — 3. Netral & Permukaan — */
+  --bg: #F5F7FB;
+  --permukaan: #FFFFFF;
+  --teks: #0F172A;                   /* 16.65:1 di --bg; 17.85:1 di --permukaan */
+  --teks-redup: #475569;             /* Naik dari #64748B (4.44:1 gagal) -> 7.07:1 di --bg; 7.58:1 di --permukaan */
+  --garis: #E2E8F0;
+  --overlay: rgb(15 23 42 / 0.55);   /* Backdrop modal */
+  --fokus-garis: #0F172A;            /* Naik dari #FACC15 (1.53:1 gagal) -> 17.85:1 di --permukaan */
+
+  /* — 4. Status Semantik (Padat & Pasangan Teks/Latar Kontras >= 4.5:1) — */
+  --sukses: #15803D;                 /* 5.02:1 di --permukaan; 4.68:1 di --bg (naik dari #16A34A 3.30:1) */
+  --sukses-teks: #166534;            /* 6.49:1 di --sukses-latar (untuk badge & kotak kembalian) */
+  --sukses-latar: #DCFCE7;
+  --teks-pada-sukses: #FFFFFF;       /* 5.02:1 di --sukses */
+
+  --peringatan: #B45309;             /* 5.02:1 di --permukaan; 4.68:1 di --bg (naik dari #D97706 3.19:1) */
+  --peringatan-teks: #92400E;        /* 6.37:1 di --peringatan-latar (untuk badge "Sisa N") */
+  --peringatan-latar: #FEF3C7;
+
+  --bahaya: #DC2626;                 /* 4.83:1 di --permukaan; 4.50:1 di --bg */
+  --bahaya-teks: #991B1B;            /* 6.80:1 di --bahaya-latar; 8.31:1 di --permukaan */
+  --bahaya-latar: #FEE2E2;
+  --teks-pada-bahaya: #FFFFFF;       /* 4.83:1 di --bahaya (untuk .tombol-bahaya) */
+
+  --info: #1D4ED8;                   /* 6.70:1 di --permukaan; 6.25:1 di --bg */
+  --info-teks: #1E40AF;              /* 7.15:1 di --info-latar (untuk BannerDemo & info metode manual) */
+  --info-latar: #DBEAFE;
+
+  /* — 5. Status Loading / Skeleton (KeadaanMemuat & Tombol sedangMemuat) — */
+  --loading-dasar: #E2E8F0;
+  --loading-kilau: #F1F5F9;
+
+  /* — 6. Tipografi — */
+  --font: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: ui-monospace, "Courier New", monospace;
+  --ukuran-kecil: 0.875rem;          /* 14px */
+  --ukuran-normal: 1rem;             /* 16px */
+  --ukuran-besar: 1.25rem;           /* 20px */
+  --ukuran-total: 2rem;              /* 32px — angka TOTAL di keranjang */
+
+  /* — 7. Jarak, Target Sentuh & Bentuk — */
+  --jarak-1: 4px;
+  --jarak-2: 8px;
+  --jarak-3: 12px;
+  --jarak-4: 16px;
+  --jarak-6: 24px;
+  --jarak-8: 32px;
+  --sentuh-min: 44px;                /* Ambang minimum seluruh tombol, tab, input & baris-hapus */
+  --sudut: 12px;
+  --sudut-besar: 20px;
+  --bayangan: 0 2px 8px rgb(15 23 42 / 0.08);
+}
+
+/* ============================================================================
+ * Mode Gelap (Misi Bonus B-4) — Seluruh pasangan terukur >= 4.5:1
+ * ============================================================================ */
+[data-tema="gelap"] {
+  --warna-utama: #60A5FA;            /* 6.82:1 di --permukaan; 7.36:1 di --bg (ganti #2563EB 3.35:1) */
+  --teks-pada-utama: #0F172A;        /* 7.02:1 di --warna-utama #60A5FA */
+  --teks-pada-aksen: #0F172A;        /* 11.66:1 di #FACC15 */
+
+  /* Fallback solid untuk browser lama tanpa color-mix() */
+  --warna-utama-muda: #1F3353;       /* #60A5FA di atas #1F3353 = 4.99:1 AA */
+  --warna-utama-gelap: #93C5FD;      /* Hover tombol utama (#0F172A di atas #93C5FD = 9.90:1 AA) */
+
+  --bg: #0B1220;
+  --permukaan: #111A2E;
+  --teks: #E2E8F0;                   /* 15.19:1 di --bg; 14.07:1 di --permukaan */
+  --teks-redup: #94A3B8;             /* 7.30:1 di --bg; 6.76:1 di --permukaan */
+  --garis: #1E293B;
+  --overlay: rgb(2 6 23 / 0.72);
+  --fokus-garis: #FACC15;            /* 11.32:1 di --permukaan; 12.23:1 di --bg */
+
+  --sukses: #4ADE80;                 /* 9.95:1 di --permukaan */
+  --sukses-teks: #BBF7D0;            /* 10.53:1 di --sukses-latar */
+  --sukses-latar: #133929;
+  --teks-pada-sukses: #0F172A;       /* 10.25:1 di --sukses */
+
+  --peringatan: #FBBF24;             /* 10.39:1 di --permukaan */
+  --peringatan-teks: #FDE68A;        /* 10.63:1 di --peringatan-latar */
+  --peringatan-latar: #422B12;
+
+  --bahaya: #F87171;                 /* 6.27:1 di --permukaan; 6.77:1 di --bg */
+  --bahaya-teks: #FECACA;            /* 10.18:1 di --bahaya-latar */
+  --bahaya-latar: #451A24;
+  --teks-pada-bahaya: #0F172A;       /* 6.45:1 di --bahaya */
+
+  --info: #60A5FA;                   /* 6.82:1 di --permukaan */
+  --info-teks: #BFDBFE;              /* 8.10:1 di --info-latar */
+  --info-latar: #1E3A5F;
+
+  --loading-dasar: #1E293B;
+  --loading-kilau: #334155;
+
+  --bayangan: 0 4px 14px rgb(2 6 23 / 0.45);
+}
+
+/* ============================================================================
+ * Turunan Dinamis Berbasis var(--permukaan) (Browser Modern)
+ * Ditempatkan setelah [data-tema="gelap"] dan membungkus color-mix() dalam
+ * @supports agar browser lama tetap memakai fallback warna solid di atas.
+ * ============================================================================ */
+@supports (color: color-mix(in srgb, #000 50%, #fff)) {
+  :root {
+    /* 8% (bukan 12%) agar teks --warna-utama #2563EB di atasnya tetap >= 4.5:1 (4.65:1) */
+    --warna-utama-muda: color-mix(in srgb, var(--warna-utama) 8%, var(--permukaan));
+    --warna-utama-gelap: color-mix(in srgb, var(--warna-utama) 80%, #000000);
+  }
+
+  [data-tema="gelap"] {
+    /* 18% di atas --permukaan (#111A2E) -> #1F3353, kontras #60A5FA = 4.99:1 */
+    --warna-utama-muda: color-mix(in srgb, var(--warna-utama) 18%, var(--permukaan));
+    --warna-utama-gelap: color-mix(in srgb, var(--warna-utama) 85%, #FFFFFF);
+  }
+}

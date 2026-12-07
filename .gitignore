@@ -1,0 +1,14 @@
+# Dependensi & hasil build
+node_modules
+dist
+
+# Rahasia & environment lokal (JANGAN pernah di-commit!)
+.env
+.env.*
+!.env.example
+
+# Log, file sistem & cache deploy lokal
+*.log
+.DS_Store
+Thumbs.db
+.vercel
